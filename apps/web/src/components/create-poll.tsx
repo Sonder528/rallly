@@ -16,6 +16,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  useDialog,
 } from "@rallly/ui/dialog";
 import { Form } from "@rallly/ui/form";
 import {
@@ -31,7 +32,7 @@ import Link from "next/link";
 import React from "react";
 import { useForm } from "react-hook-form";
 import useFormPersist from "react-hook-form-persist";
-import { useCopyToClipboard, useUnmount } from "react-use";
+import { useCopyToClipboard } from "react-use";
 import { PollSettingsForm } from "@/components/forms/poll-settings";
 import { useUser } from "@/components/user-provider";
 import { Trans, useTranslation } from "@/i18n/client";
@@ -81,9 +82,14 @@ export const CreatePoll: React.FunctionComponent = () => {
     setValue: form.setValue,
   });
 
-  useUnmount(clear);
-
   const makePoll = trpc.polls.make.useMutation();
+  const clearDraftDialog = useDialog();
+
+  const handleClearDraft = () => {
+    clear();
+    form.reset();
+    clearDraftDialog.dismiss();
+  };
 
   return (
     <Form {...form}>
@@ -107,6 +113,7 @@ export const CreatePoll: React.FunctionComponent = () => {
           });
 
           if (res.ok) {
+            clear();
             setCreatedPollId(res.data.id);
           } else {
             toast.error(
@@ -150,19 +157,28 @@ export const CreatePoll: React.FunctionComponent = () => {
 
           <PollSettingsForm />
           <hr />
-          <Button
-            loading={form.formState.isSubmitting}
-            size="xl"
-            type="submit"
-            className="w-full"
-            variant="primary"
-          >
-            {form.formState.isSubmitting ? (
-              <Trans i18nKey="creatingPoll" defaults="Creating poll..." />
-            ) : (
-              <Trans i18nKey="createPoll" defaults="Create poll" />
-            )}
-          </Button>
+          <div className="grid grid-cols-2 gap-2">
+            <Button
+              size="xl"
+              type="button"
+              variant="ghost"
+              onClick={clearDraftDialog.trigger}
+            >
+              <Trans i18nKey="clearDraft" defaults="Clear draft" />
+            </Button>
+            <Button
+              loading={form.formState.isSubmitting}
+              size="xl"
+              type="submit"
+              variant="primary"
+            >
+              {form.formState.isSubmitting ? (
+                <Trans i18nKey="creatingPoll" defaults="Creating poll..." />
+              ) : (
+                <Trans i18nKey="createPoll" defaults="Create poll" />
+              )}
+            </Button>
+          </div>
         </div>
       </form>
       <Dialog open={!!createdPollId}>
@@ -237,6 +253,29 @@ export const CreatePoll: React.FunctionComponent = () => {
             >
               <Trans i18nKey="viewPoll" defaults="View poll" />
             </Link>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <Dialog {...clearDraftDialog.dialogProps}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              <Trans i18nKey="clearDraftTitle" defaults="Clear draft?" />
+            </DialogTitle>
+            <DialogDescription>
+              <Trans
+                i18nKey="clearDraftDescription"
+                defaults="This will delete all the information you have entered. This action cannot be undone."
+              />
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="ghost" onClick={clearDraftDialog.dismiss}>
+              <Trans i18nKey="cancel" defaults="Cancel" />
+            </Button>
+            <Button variant="primary" onClick={handleClearDraft}>
+              <Trans i18nKey="clearDraft" defaults="Clear draft" />
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
